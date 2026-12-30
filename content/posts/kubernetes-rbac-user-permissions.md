@@ -55,9 +55,9 @@ rules:
 - 여러 namespace에서 같은 권한을 주려면 매번 RoleBinding을 복제해야 했습니다
 - Namespace가 늘어날수록 관리 오버헤드가 심했습니다
 
-### 2차 시도: ClusterRole 사용했으나 aggregation 라벨 누락
+### 2차 시도: ClusterRole로 전환
 
-그 다음엔 ClusterRole을 시도했지만, 라벨 설정을 놓쳤습니다.
+그 다음엔 ClusterRole을 시도했습니다. 이때는 aggregation 라벨을 넣지 않았습니다.
 
 ```yaml
 # aggregation 라벨 없음
@@ -65,7 +65,6 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: gateway-api-manager
-  # ❌ 이 라벨이 없었음!
 rules:
   - apiGroups: [gateway.networking.k8s.io]
     resources: [gateways, httproutes]
@@ -74,9 +73,9 @@ rules:
 
 **문제점:**
 
-- ClusterRole 자체는 생성되었지만, admin 역할에 자동으로 통합되지 않았습니다
+- ClusterRole 자체는 생성되었지만, 기본 `admin` ClusterRole에는 통합되지 않았습니다
 - `kubectl auth can-i create httproutes --as=john`을 실행하면 "yes"가 나왔지만, 실제 작업 시 "Forbidden" 오류가 발생했습니다
-- aggregation 라벨(`rbac.authorization.k8s.io/aggregate-to-admin: "true"`)이 왜 필요한지 이때 알았습니다
+- 처음에는 aggregation 라벨(`rbac.authorization.k8s.io/aggregate-to-admin: "true"`) 누락을 의심했지만, 이 라벨은 john에게 직접 바인딩한 ClusterRole의 권한에 영향을 주지 않습니다. Forbidden의 정확한 원인은 확인하지 못했습니다
 
 ---
 
@@ -130,7 +129,7 @@ kubectl config set-context john@kubernetes \
 
 ### Step 3: Custom ClusterRole 생성 (aggregation 라벨 포함)
 
-이번에는 앞서 빠뜨린 `rbac.authorization.k8s.io/aggregate-to-admin: "true"` 라벨을 추가합니다.
+john의 권한은 이 ClusterRole과 Step 4의 바인딩만으로 충분합니다. `rbac.authorization.k8s.io/aggregate-to-admin: "true"` 라벨은 기본 `admin` ClusterRole을 가진 사용자에게도 같은 권한을 줄 때만 추가합니다.
 
 ```bash
 cat <<'EOF' | kubectl apply -f -
@@ -139,7 +138,7 @@ kind: ClusterRole
 metadata:
   name: gateway-api-manager
   labels:
-    # ✅ 이 라벨이 중요! admin 역할에 자동 통합됨
+    # 선택 사항: 기본 admin ClusterRole에도 이 규칙을 통합
     rbac.authorization.k8s.io/aggregate-to-admin: "true"
 rules:
 # Gateway API 리소스 관리
@@ -229,9 +228,9 @@ kubectl --kubeconfig=john-kubeconfig create gateway my-gateway \
 
 ## 배운 점 / 회고
 
-### 1. Aggregation Label의 중요성
+### 1. Aggregation Label의 역할
 
-`rbac.authorization.k8s.io/aggregate-to-admin: "true"` 라벨을 붙이면 해당 ClusterRole의 규칙이 `system:admin` 역할에 자동으로 포함됩니다. 라벨을 빠뜨리면 권한이 있어도 동작하지 않을 수 있습니다.
+`rbac.authorization.k8s.io/aggregate-to-admin: "true"` 라벨을 붙이면 해당 ClusterRole의 규칙이 기본 `admin` ClusterRole에 자동으로 포함됩니다. 그래서 `admin`을 바인딩받은 다른 사용자의 권한도 함께 넓어집니다. 사용자에게 직접 바인딩한 ClusterRole은 라벨이 없어도 그대로 적용됩니다.
 
 ### 2. ClusterRole vs Role
 
@@ -257,7 +256,7 @@ subjects:
 
 ### 5. 다음 번에는 이렇게 할 것
 
-- ClusterRole 생성 시 aggregation 라벨 체크리스트 추가
+- ClusterRole 생성 시 aggregation 라벨이 필요한지 먼저 확인
 - RBAC 정책을 Helm Chart나 Kustomize로 IaC 화
 - 정기적으로 `kubectl describe clusterrolebinding` 으로 바인딩 상태 감시
 
