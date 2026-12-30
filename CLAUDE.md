@@ -33,7 +33,12 @@ hugo.toml                    # 사이트 설정
 | 기술 개념 소개      | What → Why → How (+ Mermaid 2개·비교표)                                  | `tech-concept-post` skill               |
 | 장문·voice 중심     | 자유 구조                                                                | `article-writing` skill                 |
 
-완성 후 `draft: false` 로 변경해야 빌드에 포함됨.
+### 저장과 공개 (모든 글 유형 공통)
+
+1. 글은 항상 `draft: true`로 작성한다.
+2. 글을 작성·수정하면 묻지 않고 `post/<slug>` 브랜치에 해당 글 파일만 commit 후 push한다.
+3. push 후 공개 여부를 사용자에게 **따로 묻는다.** 승인 전에는 `draft: false` 전환과 `main` 병합을 하지 않는다.
+4. 승인하면 `draft: false`로 변경 → commit·push → `main` 병합·push로 배포한다.
 
 ## Blog Writing Workflow
 

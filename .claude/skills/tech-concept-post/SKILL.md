@@ -142,7 +142,7 @@ mermaid.js를 로드한다 (`layouts/_markup/render-codeblock-mermaid.html` rend
 6. 선택 가이드 표 작성 (구현체/옵션이 복수일 때)
 7. 참고 자료 링크 6개 이상
 8. `draft: true` 상태로 저장, `hugo server -D` 로 미리보기 확인
-9. 확인 후 `draft: false` 로 변경
+9. commit·push 후 공개 여부를 묻는다 (`CLAUDE.md`의 "저장과 공개" 절차)
 
 ## Quality Gate
 

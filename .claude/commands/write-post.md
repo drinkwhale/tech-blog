@@ -30,7 +30,7 @@ description: "Hugo 블로그 글을 STAR 구조로 자동 작성한다. 주제·
    - **배운 점 / 회고**: 다음에 같은 상황이면 어떻게 할지
    - **참고 자료**: 관련 공식 문서 링크
 3. `@seo-specialist` agent 호출 → front matter의 `title`·`description`·`tags`·`categories` 최적화 및 H2/H3 구조 검토
-4. `draft` 값 확인 — archetype이 `draft: false`로 생성하므로, 검토 전 공개를 막으려면 이 단계에서 `true`로 바꾼 뒤 검토 후 되돌린다
+4. `draft: true` 상태로 commit·push하고 공개 여부를 묻는다 (`CLAUDE.md`의 "저장과 공개" 절차)
 5. (선택) 글 구조·표현에서 재사용할 패턴이 나왔다면 `/learn`으로 캡처
 
 ## 규칙
