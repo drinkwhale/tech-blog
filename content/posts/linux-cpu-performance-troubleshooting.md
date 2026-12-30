@@ -7,15 +7,15 @@ tags: ["Linux", "CPU", "Performance", "Troubleshooting", "SRE", "cgroup", "PSI"]
 categories: ["Ops"]
 ---
 
-## 💬 TL;DR
+## TL;DR
 
-> CPU 문제는 **사용률 → 포화(대기) → 에러** 순서로 본다.
-> `uptime`의 load average는 CPU 외 I/O 대기(D state)도 포함하므로 단독 판단 금지.
-> `mpstat`으로 높은 모드(us/sy/wa/si/st)를 분류한 뒤 원인(앱 / 시스템콜 / 디스크 / 인터럽트 / 하이퍼바이저 / cgroup 제한)을 좁히고, `dmesg`/`journalctl`로 커널 이상 징후를 교차 확인한다.
+> CPU 문제는 **사용률 → 포화(대기) → 에러** 순서로 봅니다.
+> `uptime`의 load average는 CPU 외 I/O 대기(D state)도 포함하므로 이 값만으로 판단하지 마세요.
+> `mpstat`으로 높은 모드(us/sy/wa/si/st)를 분류한 뒤 원인(앱 / 시스템콜 / 디스크 / 인터럽트 / 하이퍼바이저 / cgroup 제한)을 좁히고, `dmesg`/`journalctl`로 커널 이상 징후를 교차 확인합니다.
 
 ---
 
-## 🔍 개요
+## 개요
 
 | 항목      | 내용                                                                                                               |
 | --------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -27,9 +27,9 @@ categories: ["Ops"]
 
 ---
 
-## 📋 1. Context — CPU를 어떻게 봐야 하는가
+## 1. Context — CPU를 어떻게 봐야 하는가
 
-CPU 성능 분석은 USE 방법(Utilization / Saturation / Errors)으로 정리하면 빠짐이 없습니다.
+CPU 성능 분석은 USE 방법(Utilization / Saturation / Errors)으로 정리하면 빠뜨리는 항목이 없습니다.
 
 | 관점        | 의미                       | 대표 지표                                            | 대표 도구                                           |
 | ----------- | -------------------------- | ---------------------------------------------------- | --------------------------------------------------- |
@@ -37,7 +37,7 @@ CPU 성능 분석은 USE 방법(Utilization / Saturation / Errors)으로 정리�
 | Saturation  | 일을 못 받고 기다리는 정도 | run queue(`r`), load average, run queue latency, PSI | `vmstat`, `uptime`, `runqlat`, `/proc/pressure/cpu` |
 | Errors      | 하드웨어/커널 오류         | MCE, thermal throttle, soft lockup                   | `dmesg`, `journalctl -k`, `mcelog`                  |
 
-> 사용률이 낮아도 포화가 높을 수 있다. (예: cgroup CPU 제한으로 throttling 되는 컨테이너) 사용률만 보지 않는 이유다.
+> 사용률이 낮아도 포화가 높을 수 있으므로 사용률만 봐서는 안 됩니다. (예: cgroup CPU 제한으로 throttling 되는 컨테이너)
 
 ### 전체 진단 흐름
 
@@ -61,7 +61,7 @@ flowchart TD
 
 ---
 
-## 📊 2. 핵심 CPU 지표
+## 2. 핵심 CPU 지표
 
 ### 2.1 Load Average
 
@@ -73,7 +73,7 @@ $ uptime
 ```
 
 - 1/5/15분 값 3개 제공
-- 실행 중/실행 대기(runnable) 스레드 + uninterruptible sleep(D state) 스레드 수를 센다 (Linux 고유 동작)
+- 실행 중/실행 대기(runnable) 스레드 + uninterruptible sleep(D state) 스레드 수를 집계 (Linux 고유 동작)
 - 단순 평균이 아니라 지수 감쇠 이동 합. 단일 CPU-bound 스레드를 60초 돌려도 1분 값이 1.0이 아니라 약 0.62 (Gregg 실험)
 - 1분 > 5분 > 15분 이면 부하 증가 추세, 반대면 감소 추세
 
@@ -104,7 +104,7 @@ Linux 5.14.0 (srv01)    10/21/2026      _x86_64_        (8 CPU)
 
 > 위 출력은 형식 예시입니다. 수치는 가상값입니다.
 
-- `all` 평균만 보지 말고 CPU별로 본다. 특정 코어 하나만 100%면 단일 스레드 병목 또는 인터럽트 쏠림
+- `all` 평균만 보지 말고 CPU별로 확인. 특정 코어 하나만 100%면 단일 스레드 병목 또는 인터럽트 쏠림
 - 원천 데이터는 `/proc/stat` (user nice system idle iowait irq softirq steal guest guest_nice 순, 단위 clock tick)
 
 ### 2.3 Run Queue 와 포화
@@ -181,7 +181,7 @@ turbostat --interval 5
 
 ---
 
-## 💻 3. 1분 진단 체크리스트 (60초 분석)
+## 3. 1분 진단 체크리스트 (60초 분석)
 
 Brendan Gregg 의 "Linux Performance Analysis in 60,000 Milliseconds" 10개 명령 기반.
 
@@ -202,7 +202,7 @@ top                    # 종합 확인
 
 ---
 
-## 💻 4. OS에서 확인할 수 있는 로그와 상태
+## 4. OS에서 확인할 수 있는 로그와 상태
 
 ### 4.1 로그 위치
 
@@ -275,13 +275,13 @@ sar -w
 sar -u -s 13:00:00 -e 14:00:00 -f /var/log/sa/sa21
 ```
 
-⚠️ 문제: 장애 후 원인 분석 시 CPU 이력이 없음
-📝 원인: sysstat 미설치 또는 수집 비활성, 기본 수집 주기 10분이라 짧은 스파이크 누락
-✅ 해결책: sysstat 활성화 후 수집 주기 단축(예: 1분) 또는 node_exporter/APM 등 외부 수집 병행
+- **문제**: 장애 후 원인 분석 시 CPU 이력이 없음
+- **원인**: sysstat 미설치 또는 수집 비활성, 기본 수집 주기 10분이라 짧은 스파이크 누락
+- **해결책**: sysstat 활성화 후 수집 주기 단축(예: 1분) 또는 node_exporter/APM 등 외부 수집 병행
 
 ---
 
-## 🔧 5. 증상별 원인 분석 및 해결
+## 5. 증상별 원인 분석 및 해결
 
 ### 5.1 %usr 높음 — 애플리케이션이 CPU를 소비
 
@@ -369,9 +369,9 @@ cat /sys/fs/cgroup/<path>/cpu.pressure
 - 예: limit 0.4 CPU, period 100ms 이면 100ms당 40ms만 실행 가능. 멀티스레드가 초반에 quota 를 소진하면 호스트가 한가해도 남은 60ms 동안 정지
 - Kubernetes 환경에서는 cAdvisor 의 `container_cpu_cfs_throttled_periods_total` 계열 지표로 같은 값을 수집 (지표명은 버전별 확인 필요)
 
-⚠️ 문제: 평균 CPU 사용률은 낮은데 응답 지연이 간헐적으로 튐
-📝 원인: 짧은 버스트로 quota 소진 → period 나머지 구간 throttle
-✅ 해결책: CPU limit 상향 또는 제거(request 만 설정), 스레드 수 축소, 워커 수를 limit 에 맞춤. 일부 커널(4.18 계열)은 과도한 throttling 회귀가 보고되어 커널 버전 점검 필요
+- **문제**: 평균 CPU 사용률은 낮은데 응답 지연이 간헐적으로 튐
+- **원인**: 짧은 버스트로 quota 소진 → period 나머지 구간 throttle
+- **해결책**: CPU limit 상향 또는 제거(request 만 설정), 스레드 수 축소, 워커 수를 limit 에 맞춤. 일부 커널(4.18 계열)은 과도한 throttling 회귀가 보고되어 커널 버전 점검 필요
 
 ### 5.7 특정 코어만 100%
 
@@ -397,11 +397,11 @@ cpupower frequency-set -g performance
 
 ---
 
-## ⚠️ 6. 운영 시 주의사항
+## 6. 운영 시 주의사항
 
 - `strace`, `perf record -g` 등은 대상 프로세스에 오버헤드를 줍니다. 운영 중에는 짧은 시간, 낮은 샘플링 주파수로 사용하세요.
-- `iowait` 는 "CPU가 바쁘다"는 뜻이 아닙니다. 해석 오류가 가장 흔합니다.
-- load average 단독 판단 금지. `r`, `b`, PSI, run queue latency 와 같이 본다.
+- `iowait` 를 "CPU가 바쁘다"로 읽는 해석 오류가 가장 흔합니다.
+- load average만으로 판단하지 말고 `r`, `b`, PSI, run queue latency 와 같이 보세요.
 - 평균(`all`)만 보면 단일 코어 포화를 놓칩니다.
 - `dmesg` 는 링버퍼라 오래된 로그가 밀려납니다. 장애 직후 바로 `journalctl -k` 또는 파일로 저장하세요.
 
@@ -416,7 +416,7 @@ cpupower frequency-set -g performance
 
 ---
 
-## 📊 7. 도구 요약
+## 7. 도구 요약
 
 | 도구                         | 용도                                 | 패키지(RHEL / Debian)      |
 | ---------------------------- | ------------------------------------ | -------------------------- |
@@ -430,7 +430,7 @@ cpupower frequency-set -g performance
 
 ---
 
-## 🚀 다음 학습 로드맵
+## 다음 학습 로드맵
 
 | 레벨 | 주제                                                                          |
 | ---- | ----------------------------------------------------------------------------- |

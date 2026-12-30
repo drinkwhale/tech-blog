@@ -21,7 +21,7 @@ member 검색, 로그아웃, 표시 이름 같은 부가 기능에서 문제가 
 
 ---
 
-## 📋 1. 구성요소와 역할
+## 1. 구성요소와 역할
 
 ### Context
 
@@ -37,7 +37,7 @@ Rancher는 자체 로컬 계정(`admin`)을 갖고 있지만, 팀 단위로 운�
 
 ### 인증과 권한은 서로 다른 계층
 
-> Keycloak의 권한과 Rancher의 권한은 서로 다른 시스템의 권한이며, 한쪽을 고쳐도 다른 쪽에는 영향이 없습니다.
+> Keycloak의 권한과 Rancher의 권한은 서로 다른 시스템의 권한이며, 한쪽을 고쳐도 다른 쪽에는 영향이 없다.
 
 ```mermaid
 flowchart LR
@@ -55,7 +55,7 @@ flowchart LR
 
 ---
 
-## 🚀 2. 로그인 흐름
+## 2. 로그인 흐름
 
 로그인 버튼 클릭부터 Rancher 사용자 생성까지의 흐름이다.
 
@@ -84,7 +84,7 @@ sequenceDiagram
 
 ---
 
-## 💻 3. Keycloak 설정
+## 3. Keycloak 설정
 
 ### 3-1. Client 기본값
 
@@ -124,11 +124,11 @@ kubectl get authconfigs.management.cattle.io keycloakoidc -o yaml | grep -v -i s
 | Issuer | `https://<keycloak>/realms/<realm>` (Keycloak 16 이하는 `/auth` 포함) |
 | Rancher URL | `https://<rancher>/verify-auth` |
 
-> Issuer는 `.well-known/openid-configuration`의 `issuer` 값을 그대로 복사하는 방식이 가장 안전합니다.
+> Issuer는 `.well-known/openid-configuration`의 `issuer` 값을 그대로 복사하는 방식이 가장 안전하다.
 
 ---
 
-## 🔧 4. LDAP 연동과 사용자 이름 표시
+## 4. LDAP 연동과 사용자 이름 표시
 
 ### Problem
 
@@ -170,15 +170,15 @@ ldapsearch -x -LLL -H ldap://<ad-host>:389 \
 kubectl patch users.management.cattle.io <u-xxxxx> --type merge -p '{"displayName":"김정식"}'
 ```
 
-⚠️ 문제: last name mapper를 비우면 sync 시 사용자가 `failed`로 빠질 수 있음
-📝 원인: 최신 Keycloak의 User profile에서 `lastName`이 필수 속성인 경우
-✅ 해결책: Realm settings → User profile → `lastName`의 Required 해제
+- **문제**: last name mapper를 비우면 sync 시 사용자가 `failed`로 빠질 수 있음
+- **원인**: 최신 Keycloak의 User profile에서 `lastName`이 필수 속성인 경우
+- **해결책**: Realm settings → User profile → `lastName`의 Required 해제
 
 Rancher가 재로그인 시 `displayName`을 다시 갱신하는지는 버전에 따라 다르다 (확인 필요). 한 명으로 먼저 테스트한 뒤 나머지를 일괄 처리하는 방식을 권장한다.
 
 ---
 
-## 📋 5. Rancher 사용자와 권한 모델
+## 5. Rancher 사용자와 권한 모델
 
 ### 사용자 식별
 
@@ -213,8 +213,8 @@ roleTemplateName: project-member
 userName: u-xxxxx        # 또는 userPrincipalName / groupPrincipalName 중 하나
 ```
 
-여러 명에게 같은 권한을 줄 때는 사용자별 바인딩보다 Keycloak 그룹에 바인딩 하나를 거는 방식이 관리 면에서 유리합니다.
-다만 그룹 claim이 토큰/userinfo에 정상적으로 들어와야 하고, Full group path 설정에 따라 그룹명이 `/그룹명`으로 들어올 수 있으므로 불리한 경우도 있습니다.
+여러 명에게 같은 권한을 줄 때는 사용자별 바인딩보다 Keycloak 그룹에 바인딩 하나를 거는 방식이 관리하기 쉽다.
+다만 그룹 claim이 토큰/userinfo에 정상적으로 들어와야 하고, Full group path 설정에 따라 그룹명이 `/그룹명`으로 들어올 수 있으므로 불리한 경우도 있다.
 
 ### 로컬 admin 복구 경로
 
@@ -231,7 +231,7 @@ Keycloak 연동에 문제가 생겼을 때의 복구 경로이므로, 로컬 adm
 
 ---
 
-## ⚠️ 6. Rancher → Keycloak 호출 시 발생한 권한 이슈
+## 6. Rancher → Keycloak 호출 시 발생한 권한 이슈
 
 Rancher는 로그인 이후에도 사용자 검색(project member 추가 등)을 위해 Keycloak Admin API를 호출한다.
 호출 주체가 로그인 사용자의 토큰인지, 별도 자격인지는 문서에서 확정하지 못했다 (확인 필요).
@@ -247,9 +247,9 @@ Rancher는 로그인 이후에도 사용자 검색(project member 추가 등)을
 
 ### 역할 부여 방법
 
-⚠️ 문제: member 검색 시 403
-📝 원인: Rancher에 로그인한 Keycloak 계정에 `realm-management` client role이 없음
-✅ 해결책: Role mapping에서 **Client roles**(`realm-management`)를 선택하여 부여
+- **문제**: member 검색 시 403
+- **원인**: Rancher에 로그인한 Keycloak 계정에 `realm-management` client role이 없음
+- **해결책**: Role mapping에서 **Client roles**(`realm-management`)를 선택하여 부여
 
 | 단계 | 내용 |
 |------|------|
@@ -261,7 +261,7 @@ Rancher는 로그인 이후에도 사용자 검색(project member 추가 등)을
 | 6 | Clients → `rancher` → Client scopes → **Evaluate**로 토큰의 `resource_access` 확인 |
 | 7 | Rancher 로그아웃 후 Keycloak 계정으로 재로그인 |
 
-> Realm roles에는 `view-users`가 나오지 않습니다. 이 역할은 `realm-management` client에 속한 Client role입니다.
+> Realm roles에는 `view-users`가 나오지 않는다. 이 역할은 `realm-management` client에 속한 Client role이다.
 
 Rancher 문서/이슈 기준으로 `query-users`, `query-groups`, `view-users`를 사용자 또는 그룹에 부여하면 검색이 가능해진다. 권한이 넓으므로 Rancher 관리자 계정이나 전용 그룹에만 부여한다.
 
@@ -285,7 +285,7 @@ Auth Provider 화면에서 다시 Save하면 patch한 값이 덮어써질 수 �
 
 ---
 
-## 🔧 7. 로그아웃 (SSO 세션)
+## 7. 로그아웃 (SSO 세션)
 
 ### Context
 
@@ -317,9 +317,9 @@ Auth Provider 화면의 **Logout Behavior** 설정이 이 필드들과 대응되
 
 ### Invalid redirect uri
 
-⚠️ 문제: 로그아웃 시 `Invalid redirect uri`
-📝 원인: `post_logout_redirect_uri`가 client의 Valid post logout redirect URIs에 없음
-✅ 해결책: 실제 요청의 값을 확인해 등록
+- **문제**: 로그아웃 시 `Invalid redirect uri`
+- **원인**: `post_logout_redirect_uri`가 client의 Valid post logout redirect URIs에 없음
+- **해결책**: 실제 요청의 값을 확인해 등록
 
 이 환경에서 실제 요청에 포함된 값(URL 디코딩 결과)은 아래와 같았다.
 
@@ -339,7 +339,7 @@ https://<rancher>/*
 
 ---
 
-## 📊 8. 프록시(L7) 환경 고려사항
+## 8. 프록시(L7) 환경 고려사항
 
 Rancher와 Keycloak 앞에 L7 장비와 ingress-nginx가 있으면 헤더 전달이 인증 동작에 영향을 준다.
 
@@ -372,7 +372,7 @@ spec:
         proxy-real-ip-cidr: "<L7 장비 IP>/32"
 ```
 
-`proxy-real-ip-cidr`는 ingress-nginx에 **직접 연결하는 상대 주소**여야 하며, 범위를 넓게 잡으면 그 안의 호스트가 헤더로 IP를 위조할 수 있습니다.
+`proxy-real-ip-cidr`는 ingress-nginx에 **직접 연결하는 상대 주소**여야 하며, 범위를 넓게 잡으면 그 안의 호스트가 헤더로 IP를 위조할 수 있다.
 이 설정은 해당 ingress controller를 쓰는 모든 Ingress(Keycloak 포함)에 적용된다.
 L7이 헤더를 실제로 보내는지는 `log-format-upstream`에 `$http_client_ip`를 찍어 확인한다 (확인 후 원복).
 
@@ -380,7 +380,7 @@ L7이 헤더를 실제로 보내는지는 `log-format-upstream`에 `$http_client
 
 ---
 
-## ⚠️ 9. Rancher 재설치 시 영향
+## 9. Rancher 재설치 시 영향
 
 Rancher만 재설치하고 Keycloak을 유지한 경우다.
 
@@ -391,9 +391,9 @@ Rancher만 재설치하고 Keycloak을 유지한 경우다.
 | Keycloak 세션/refresh token | 유지되나 새 Rancher는 이를 모름 |
 | 옛 다운스트림 agent | 같은 hostname으로 계속 접속 시도, `400 cluster not found` |
 
-⚠️ 문제: 재설치 후 `tunnel request ... response 400: cluster not found`
-📝 원인: 옛 Rancher에 등록된 클러스터의 `cattle-cluster-agent`가 새 Rancher에 재접속하나 해당 Cluster 객체가 없음
-✅ 해결책: 새 Rancher에서 클러스터를 다시 import하거나, 관리하지 않을 클러스터는 agent 제거
+- **문제**: 재설치 후 `tunnel request ... response 400: cluster not found`
+- **원인**: 옛 Rancher에 등록된 클러스터의 `cattle-cluster-agent`가 새 Rancher에 재접속하나 해당 Cluster 객체가 없음
+- **해결책**: 새 Rancher에서 클러스터를 다시 import하거나, 관리하지 않을 클러스터는 agent 제거
 
 ```bash
 # 해당 클러스터에서 agent 환경 확인
@@ -408,11 +408,11 @@ kubectl auth can-i '*' '*'
 kubectl auth whoami   # 쿠버네티스 1.27 이상
 ```
 
-⚠️ RKE2 내장 CRD(`addons.k3s.cattle.io`, `helmcharts.helm.cattle.io`, `helmchartconfigs.helm.cattle.io`)는 이름에 `cattle.io`가 들어 있어도 Rancher 리소스가 아니므로 삭제하지 않는다.
+주의: RKE2 내장 CRD(`addons.k3s.cattle.io`, `helmcharts.helm.cattle.io`, `helmchartconfigs.helm.cattle.io`)는 이름에 `cattle.io`가 들어 있어도 Rancher 리소스가 아니므로 삭제하지 않는다.
 
 ---
 
-## 📋 10. 점검 체크리스트
+## 10. 점검 체크리스트
 
 Keycloak:
 - [ ] `rancher` client의 Client authentication ON, Client Secret 확인
@@ -438,7 +438,7 @@ Rancher:
 
 ---
 
-## 🔍 11. 확인 필요 항목
+## 11. 확인 필요 항목
 
 이번 구성에서 문서나 테스트로 확정하지 못한 부분이다.
 
