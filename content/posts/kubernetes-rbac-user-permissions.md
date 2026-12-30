@@ -202,14 +202,23 @@ kubectl auth can-i delete pods --as=john
 
 # john의 kubeconfig로 실제 작동 확인
 kubectl --kubeconfig=john-kubeconfig get httproutes -A
-# NAME         NAMESPACE   AGE
-# my-route     default     5d
+# NAMESPACE   NAME       HOSTNAMES             AGE
+# default     my-route   ["app.example.com"]   5d
 
 # Gateway 생성 시도 (권한 있음)
-kubectl --kubeconfig=john-kubeconfig create gateway my-gateway \
-  --class=istio \
-  --listener-name=http \
-  --port=80
+cat <<'EOF' | kubectl --kubeconfig=john-kubeconfig apply -f -
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: my-gateway
+  namespace: default
+spec:
+  gatewayClassName: istio
+  listeners:
+  - name: http
+    protocol: HTTP
+    port: 80
+EOF
 # gateway.gateway.networking.k8s.io/my-gateway created ✅
 ```
 
