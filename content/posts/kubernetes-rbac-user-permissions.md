@@ -15,7 +15,7 @@ Kubernetes RBAC로 사용자(john)에게 Gateway API 리소스만 관리할 수 
 
 ## 배경 / 문제 상황
 
-클러스터 관리자로서 팀원들이 접근할 때마다 `admin` 권한으로 kubeconfig를 배포하는 식의 관리는 보안 위험이 높았습니다. 특히 Gateway API 팀원(john)에게는 **Gateway API 리소스만** 관리하게 하고, Pod 삭제나 네트워크 정책 변경 같은 위험한 작업은 막아야 했습니다.
+클러스터 관리자로서 팀원들이 접근할 때마다 `admin` 권한으로 kubeconfig를 배포하고 있었는데 보안 위험이 높았습니다. 특히 Gateway API 팀원(john)에게는 Gateway API 리소스만 관리하게 하고, Pod 삭제나 네트워크 정책 변경 같은 위험한 작업은 막아야 했습니다.
 
 ### 환경 스펙
 
@@ -53,7 +53,7 @@ rules:
 
 - john이 `production` 이외의 namespace에서 Gateway API를 관리할 수 없었습니다
 - 여러 namespace에서 같은 권한을 주려면 매번 RoleBinding을 복제해야 했습니다
-- Namespace 수가 증가하면 관리 오버헤드가 심했습니다
+- Namespace가 늘어날수록 관리 오버헤드가 심했습니다
 
 ### 2차 시도: ClusterRole 사용했으나 aggregation 라벨 누락
 
@@ -76,7 +76,7 @@ rules:
 
 - ClusterRole 자체는 생성되었지만, admin 역할에 자동으로 통합되지 않았습니다
 - `kubectl auth can-i create httproutes --as=john`을 실행하면 "yes"가 나왔지만, 실제 작업 시 "Forbidden" 오류가 발생했습니다
-- aggregation 라벨(`rbac.authorization.k8s.io/aggregate-to-admin: "true"`)의 중요성을 깨달았습니다
+- aggregation 라벨(`rbac.authorization.k8s.io/aggregate-to-admin: "true"`)이 왜 필요한지 이때 알았습니다
 
 ---
 
@@ -130,7 +130,7 @@ kubectl config set-context john@kubernetes \
 
 ### Step 3: Custom ClusterRole 생성 (aggregation 라벨 포함)
 
-핵심은 `rbac.authorization.k8s.io/aggregate-to-admin: "true"` 라벨을 추가하는 것입니다.
+이번에는 앞서 빠뜨린 `rbac.authorization.k8s.io/aggregate-to-admin: "true"` 라벨을 추가합니다.
 
 ```bash
 cat <<'EOF' | kubectl apply -f -
@@ -221,7 +221,7 @@ kubectl --kubeconfig=john-kubeconfig create gateway my-gateway \
 | 항목                    | Before                         | After                                    |
 | ----------------------- | ------------------------------ | ---------------------------------------- |
 | john의 권한 범위        | admin (모든 리소스)            | Gateway API만 관리 가능                  |
-| Pod 삭제 가능 여부      | 가능 (위험!)                   | 불가능 ✅                                |
+| Pod 삭제 가능 여부      | 가능 (위험!)                   | 불가능                                   |
 | 여러 namespace에서 적용 | RoleBinding 복제 필요          | ClusterRole 자동 적용                    |
 | 관리 방식               | 수동으로 매번 RoleBinding 생성 | 한 번의 ClusterRole + ClusterRoleBinding |
 
@@ -231,7 +231,7 @@ kubectl --kubeconfig=john-kubeconfig create gateway my-gateway \
 
 ### 1. Aggregation Label의 중요성
 
-`rbac.authorization.k8s.io/aggregate-to-admin: "true"` 라벨은 단순한 메타데이터가 아니라, 해당 ClusterRole의 규칙을 `system:admin` 역할에 자동으로 포함시키는 메커니즘입니다. 이를 놓치면 권한이 있어도 동작하지 않을 수 있습니다.
+`rbac.authorization.k8s.io/aggregate-to-admin: "true"` 라벨을 붙이면 해당 ClusterRole의 규칙이 `system:admin` 역할에 자동으로 포함됩니다. 라벨을 빠뜨리면 권한이 있어도 동작하지 않을 수 있습니다.
 
 ### 2. ClusterRole vs Role
 
@@ -242,11 +242,11 @@ kubectl --kubeconfig=john-kubeconfig create gateway my-gateway \
 
 ### 3. 권한 테스트는 필수
 
-`kubectl auth can-i` 명령어로 사전에 권한을 검증한 후 배포하면, 런타임 오류를 예방할 수 있습니다.
+배포 전에 `kubectl auth can-i` 명령어로 권한을 검증하면 런타임 오류를 예방할 수 있습니다.
 
 ### 4. Group을 활용한 권한 관리
 
-여러 사용자에게 같은 권한을 주려면, Group을 사용하는 것이 확장성이 높습니다:
+여러 사용자에게 같은 권한을 줄 때는 Group을 쓰면 확장하기 쉽습니다.
 
 ```yaml
 subjects:

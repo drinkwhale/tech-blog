@@ -31,14 +31,14 @@ description: "RKE2 + Rancher 클러스터에서 기존 Ingress 리소스를 Kube
 Ingress는 `nginx.ingress.kubernetes.io/` 어노테이션을 통해 라우팅 규칙을 설정하는데,
 어노테이션이 늘어날수록 의도를 파악하기 어렵고 컨트롤러마다 동작이 달랐다.
 
-Kubernetes Gateway API(HTTPRoute)는 이런 문제를 해결하기 위해 설계된 표준 스펙이다.
+Kubernetes Gateway API(HTTPRoute)는 이런 문제를 해결하려고 설계된 표준 스펙이다.
 Envoy Gateway는 CNCF 프로젝트로, 이 스펙의 구현체 중 하나다.
 
 **전환 목표:**
 
 - Ingress 어노테이션 의존 제거
 - 경로별 라우팅 규칙을 YAML로 명시적으로 표현
-- 향후 트래픽 분산(Canary), 헤더 기반 라우팅 확장을 위한 기반 마련
+- 향후 트래픽 분산(Canary), 헤더 기반 라우팅으로 확장할 기반 마련
 
 **환경 스펙:**
 
@@ -75,10 +75,10 @@ no matches for kind "GatewayClass" in version "gateway.networking.k8s.io/v1"
 ### 2차 시도 — HTTPRoute parentRefs 설정 누락
 
 CRD를 먼저 설치하고 다시 시도했는데, HTTPRoute를 적용해도 트래픽이 전혀 라우팅되지 않았다.
-원인은 HTTPRoute의 `parentRefs`에 올바른 Gateway 이름을 지정하지 않았기 때문이었다.
+HTTPRoute의 `parentRefs`에 올바른 Gateway 이름을 지정하지 않은 것이 원인이었다.
 
 기존 Ingress는 `ingressClassName`으로 컨트롤러를 지정하지만,
-HTTPRoute는 **`parentRefs`로 특정 Gateway 오브젝트를 명시적으로 가리켜야** 한다.
+HTTPRoute는 `parentRefs`로 특정 Gateway 오브젝트를 명시적으로 가리켜야 한다.
 
 ```yaml
 # 잘못된 설정 — parentRefs 없음
@@ -275,7 +275,7 @@ kubectl get pods -n envoy-gateway-system
 ## 배운 점 / 회고
 
 - **Gateway API는 Ingress보다 명시적이다.** 처음엔 설정이 많아 복잡해 보이지만, 의도가 YAML에 그대로 드러나서 리뷰가 편해진다.
-- **`parentRefs`는 필수다.** Ingress의 `ingressClassName`과 역할이 같지만, 특정 *오브젝트*를 가리키는 방식이라 처음엔 낯설다.
+- **`parentRefs`는 필수다.** Ingress의 `ingressClassName`과 역할이 같지만, 특정 오브젝트를 가리키는 방식이라 처음엔 낯설다.
 - **ReferenceGrant는 처음부터 설계에 포함시켜야 한다.** Secret 네임스페이스 전략을 미리 정하지 않으면 마이그레이션 중간에 막힌다.
 - Rancher UI에서는 아직 HTTPRoute를 직접 편집하는 뷰가 없어, `kubectl`로 관리해야 한다.
 

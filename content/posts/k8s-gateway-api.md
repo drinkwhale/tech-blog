@@ -43,13 +43,11 @@ Gateway API는 Kubernetes SIG-Network가 설계한 **Ingress를 대체하는 공
 
 Ingress는 2015년 설계되었다. 단순한 HTTP 라우팅에는 충분했지만 클러스터가 복잡해지면서 세 가지 한계가 뚜렷해졌다.
 
-**① 프로토콜 제한** — HTTP/HTTPS 외 TCP·UDP·gRPC는 annotation으로 우회해야 했다.
+- **프로토콜 제한**: HTTP/HTTPS 외 TCP·UDP·gRPC는 annotation으로 우회해야 했다.
+- **Annotation 지옥**: 트래픽 분할, 헤더 조작, 인증 같은 기능이 컨트롤러마다 다른 annotation으로 구현되어 벤더 종속이 생겼다. nginx.ingress.kubernetes.io/xxx를 쓰다가 Traefik으로 바꾸면 전량 재작성이다.
+- **역할 분리 불가**: 인프라팀과 앱팀이 같은 Ingress 리소스를 공유하며 권한 충돌이 발생했다.
 
-**② Annotation 지옥** — 트래픽 분할, 헤더 조작, 인증 같은 기능이 컨트롤러마다 다른 annotation으로 구현되어 벤더 종속이 생겼다. nginx.ingress.kubernetes.io/xxx를 쓰다가 Traefik으로 바꾸면 전량 재작성이다.
-
-**③ 역할 분리 불가** — 인프라팀과 앱팀이 같은 Ingress 리소스를 공유하며 권한 충돌이 발생했다.
-
-아래는 Ingress 방식과 Gateway API 방식의 구조 차이다.
+Ingress 방식과 Gateway API 방식은 구조부터 다르다.
 
 ```mermaid
 graph LR
@@ -67,13 +65,13 @@ graph LR
   end
 ```
 
-Gateway API는 역할을 세 계층으로 명확히 나눈다. 인프라 공급자는 GatewayClass만, 클러스터 운영자는 Gateway를, 앱 개발자는 HTTPRoute를 각자 소유한다. 서로의 리소스를 건드리지 않아도 된다.
+Gateway API는 역할을 세 계층으로 나눈다. 인프라 공급자는 GatewayClass만, 클러스터 운영자는 Gateway를, 앱 개발자는 HTTPRoute를 각자 소유하므로 서로의 리소스를 건드리지 않아도 된다.
 
 ---
 
 ## 어떻게 동작하는가 (How)
 
-아래는 실제 트래픽이 흐르는 경로다. 클라이언트 요청이 GatewayClass → Gateway → HTTPRoute를 거쳐 최종 Pod에 도달한다.
+실제 트래픽은 아래 경로로 흐른다. 클라이언트 요청이 GatewayClass → Gateway → HTTPRoute를 거쳐 최종 Pod에 도달한다.
 
 ```mermaid
 flowchart TD
@@ -147,7 +145,7 @@ spec:
           port: 8080
 ```
 
-HTTPRoute의 `parentRefs`가 Gateway를 참조하고, Gateway의 `allowedRoutes`가 해당 네임스페이스를 허용해야 바인딩된다. 이 **양방향 선택(bidirectional binding)** 덕분에 네임스페이스 간 트래픽 정책이 명시적으로 관리된다.
+HTTPRoute의 `parentRefs`가 Gateway를 참조하고, Gateway의 `allowedRoutes`가 해당 네임스페이스를 허용해야 바인딩된다. 이 양방향 선택(bidirectional binding) 덕분에 네임스페이스 간 트래픽 정책을 명시적으로 관리할 수 있다.
 
 ---
 

@@ -18,7 +18,7 @@ categories: ["Kubernetes"]
 
 ---
 
-## 📋 1. Context: CoreDNS가 무엇인가
+## 1. Context: CoreDNS가 무엇인가
 
 - Go로 작성된 DNS 서버/포워더, 모든 기능이 플러그인
 - Caddy 서버 프레임워크 기반의 플러그인 체인 구조
@@ -34,7 +34,7 @@ categories: ["Kubernetes"]
 
 ---
 
-## 📡 2. 통신 방식
+## 2. 통신 방식
 
 ### 2-1. 클라이언트 → CoreDNS (수신)
 
@@ -96,7 +96,7 @@ forward . 8.8.8.8 1.1.1.1 {
 
 ---
 
-## 🔄 3. 처리 프로세스
+## 3. 처리 프로세스
 
 ### 3-1. 전체 흐름
 
@@ -145,9 +145,9 @@ errors → log → loadbalance → cache → rewrite → autopath → hosts → 
 
 ### 3-3-1. 오류 응답과 체인
 
-⚠️ 문제: 플러그인이 에러 응답을 반환해도 체인은 failover 하지 않습니다.
-📝 원인: 에러 응답도 "처리된 것"으로 간주되어 뒤 플러그인은 쿼리를 보지 못합니다.
-✅ 해결책: 백엔드 장애 대응은 체인이 아니라 `forward`의 다중 upstream/헬스 체크로 구성합니다.
+- **문제**: 플러그인이 에러 응답을 반환해도 체인은 failover 하지 않습니다.
+- **원인**: 에러 응답도 "처리된 것"으로 간주되어 뒤 플러그인은 쿼리를 보지 못합니다.
+- **해결책**: 백엔드 장애 대응은 체인이 아니라 `forward`의 다중 upstream/헬스 체크로 구성합니다.
 
 ### 3-4. 동시성
 
@@ -157,7 +157,7 @@ errors → log → loadbalance → cache → rewrite → autopath → hosts → 
 
 ---
 
-## ☸️ 4. Kubernetes에서의 동작
+## 4. Kubernetes에서의 동작
 
 ### 4-1. 구성 요소 관계
 
@@ -218,7 +218,7 @@ sequenceDiagram
 
 ---
 
-## ⚠️ 5. ndots와 search domain
+## 5. ndots와 search domain
 
 Pod의 `/etc/resolv.conf`는 `options ndots:5`를 포함합니다. 점이 5개 미만인 이름은 search domain을 먼저 붙여서 질의합니다.
 
@@ -239,11 +239,11 @@ www.example.com.cluster.local                → NXDOMAIN
 www.example.com                              → 성공
 ```
 
-외부 도메인 한 번을 조회하는 데 쿼리가 여러 번 발생합니다. 트래픽이 많은 클러스터에서는 CoreDNS 부하와 지연으로 이어집니다. A/AAAA 병행 조회 시 건수가 더 늘어납니다.
+외부 도메인 한 번을 조회하는 데 쿼리가 여러 번 발생합니다. 트래픽이 많은 클러스터에서는 그만큼 CoreDNS 부하와 지연이 커집니다. A/AAAA를 병행 조회하면 건수가 더 늘어납니다.
 
-⚠️ 문제: 외부 도메인 호출이 많은 워크로드에서 DNS 쿼리 수 급증
-📝 원인: `ndots:5` 기본값 때문에 search domain 확장이 선행됨
-✅ 해결책: 두 가지 선택지가 있습니다.
+- **문제**: 외부 도메인 호출이 많은 워크로드에서 DNS 쿼리 수 급증
+- **원인**: `ndots:5` 기본값 때문에 search domain 확장이 선행됨
+- **해결책**: Pod 단위로 `ndots`를 낮추거나 CoreDNS의 `autopath`를 씁니다.
 
 ```yaml
 # 1. Pod 단위 (애플리케이션 팀 담당)
@@ -254,13 +254,13 @@ spec:
         value: "2"
 ```
 
-Pod 단위 조정은 영향 범위가 작아 안전하지만 모든 Pod 스펙을 수정해야 합니다. 서버 측에서 해결하려면 CoreDNS의 `autopath` 플러그인을 쓸 수 있으나, 이 경우 `kubernetes` 플러그인의 `pods verified` 설정이 필요한 등 부가 조건이 따릅니다 (확인 필요).
+Pod 단위 조정은 영향 범위가 작아 안전하지만 모든 Pod 스펙을 수정해야 합니다. 서버 측에서 해결하려면 CoreDNS의 `autopath` 플러그인을 쓸 수 있습니다. 다만 `kubernetes` 플러그인에 `pods verified`를 설정해야 하는 등 부가 조건이 있습니다 (확인 필요).
 
 `ndots`를 낮추면 `my-service` 같은 점 없는 짧은 이름은 여전히 search domain 확장을 거치지만, `a.b` 같은 점 1~2개짜리 내부 이름은 FQDN으로 먼저 해석되어 실패할 수 있습니다. 내부 호출 이름 규칙을 확인한 뒤 적용하는 편이 안전합니다.
 
 ---
 
-## 🔧 6. 운영 점검
+## 6. 운영 점검
 
 ### 주요 명령어
 
@@ -298,7 +298,7 @@ coredns -plugins
 
 ---
 
-## 📊 7. 정리 비교
+## 7. 정리 비교
 
 | 항목 | CoreDNS | kube-dns |
 |------|---------|----------|
